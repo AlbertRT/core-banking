@@ -1,0 +1,97 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum IdentityType {
+  KTP
+  PASPOR
+}
+
+enum KYCStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  RE_KYC
+}
+
+enum CustomerStatus {
+  ACTIVE
+  BLOCKED
+  CLOSED
+}
+
+enum CurrencyCode {
+  IDR
+  USD
+  JPY
+  EUR
+  KRW
+}
+
+enum AccountStatus {
+  ACTIVE
+  DORMANT
+  BLOCKED
+  CLOSED
+}
+
+model customers {
+  id                String         @id @default(uuid(7))
+  cif_number        String         @unique
+  full_name         String
+  identity_type     IdentityType
+  identity_number   String         @unique
+  birth_date        DateTime
+  phone_number      String         @unique
+  email             String         @unique
+  address           String?
+  occupation_status String
+  kyc_status        KYCStatus      @default(PENDING)
+  customer_status   CustomerStatus
+  created_at        DateTime       @default(now())
+  updated_at        DateTime       @updatedAt
+
+  accounts account[]
+}
+
+model account_types {
+  id              String   @id @default(uuid(7))
+  code            String   @unique
+  name            String
+  minimum_balance Decimal
+  admin_fee       Decimal
+  interest_rate   Decimal
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  accounts account[]
+}
+
+model account {
+  id                String        @id @default(uuid(7))
+  customer_id       String
+  account_type_id   String
+  account_number    String        @unique
+  currency_code     CurrencyCode
+  current_balance   Decimal
+  available_balance Decimal
+  hold_balance      Decimal
+  account_status    AccountStatus
+  opened_at         DateTime      @default(now())
+  closed_at         DateTime?
+  created_at        DateTime      @default(now())
+  updated_at        DateTime      @updatedAt
+
+  customer     customers     @relation(fields: [customer_id], references: [id])
+  account_type account_types @relation(fields: [account_type_id], references: [id])
+}
